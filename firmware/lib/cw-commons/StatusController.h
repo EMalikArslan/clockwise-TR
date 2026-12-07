@@ -6,6 +6,11 @@
 
 #define ESP32_LED_BUILTIN 2
 
+// 2026-12-07, fork clockwise-TR: the status texts are Turkish. Picopixel only has
+// ASCII glyphs, so they are written in capitals without Turkish-only letters
+// (capital I is the correct capital of the dotless i). Widths measured with the
+// font data: 46, 47, 37 and 61 of 64 pixels.
+
 const uint8_t CW_STATUS_NTP[] PROGMEM = {
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3f, 0xff, 0xf0, 0x00, 0x40, 0x00, 0x08, 0x01, 
 	0x4b, 0x8e, 0xe8, 0x03, 0x58, 0xaa, 0xa8, 0x07, 0x4b, 0x8a, 0xa8, 0x67, 0x4a, 0x2a, 0xa8, 0xf7, 
@@ -144,7 +149,7 @@ struct StatusController
 	{
 		Locator::getDisplay()->fillRect(0, 24, 64, 52, 0);
 		Locator::getDisplay()->drawBitmap(16, 24, CW_STATUS_WIFI, 32, 32, 0x2459);
-		printCenter("Connecting WiFi", 61);
+		printCenter("WIFI ARANIYOR", 61);
 	}
 
 	void wifiConnectionFailed(const char *msg)
@@ -158,7 +163,7 @@ struct StatusController
 	{
 		Locator::getDisplay()->fillRect(0, 24, 64, 52, 0);
 		Locator::getDisplay()->drawBitmap(16, 24, CW_STATUS_NTP, 32, 32, 0xBCBF);
-		printCenter("NTP Server", 61);
+		printCenter("NTP SUNUCUSU", 61);
 	}
 
 	void printCenter(const char *buf, int y)

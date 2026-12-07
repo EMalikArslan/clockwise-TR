@@ -90,7 +90,7 @@ The software architecture is separated into distinct abstraction layers:
 * **Backing Store**: ESP32 Non-Volatile Storage (NVS) via the `Preferences` library under the namespace `"clockwise"`.
 * **Stored Parameters**:
   * Network: `wifiSsid`, `wifiPwd`, `ntpServer` (default `time.google.com`).
-  * Time: `timeZone` (Olson format, default `America/Sao_Paulo`), `use24hFormat`, `manualPosix` (POSIX timezone string for offline/custom rules).
+  * Time: `timeZone` (Olson format, default `Europe/Istanbul` in this fork; upstream uses `America/Sao_Paulo`), `use24hFormat`, `manualPosix` (POSIX timezone string for offline/custom rules).
   * Display: `displayBright` (0-255), `displayRotation` (0, 90, 180, 270), `swapBlueGreen`, `swapBlueRed`, `driver`, `i2cSpeed`, `E_pin`.
   * Automatic Brightness: `autoBrightMin`, `autoBrightMax`, `ldrPin` (default GPIO 35).
   * Canvas: `canvasServer`, `canvasFile`.
@@ -167,7 +167,7 @@ sequenceDiagram
         WiFi->>NTP: begin(timeZone, 24h, ntpServer, manualPosix)
         WiFi->>CF: setup(&cwDateTime)
     else WiFi Provisioning Fallback
-        WiFi->>Status: wifiConnectionFailed("Setup WiFi via AP")
+        WiFi->>Status: wifiConnectionFailed("WIFI KURULUMU: AP")
         WiFi->>WiFi: alternativeSetupMethod() (WiFiManager portal)
     end
 ```

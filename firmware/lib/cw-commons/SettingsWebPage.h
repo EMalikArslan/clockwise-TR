@@ -4,9 +4,14 @@
 
 // TODO: Move the whole JS to a CDN soon
 
+// 2026-12-07, fork clockwise-TR: the page is bilingual. Turkish is the default,
+// "?lang=en" (the link in the top bar) switches to the original English texts.
+// The file is UTF-8 and the page declares it, because the server sends no charset.
+
 const char SETTINGS_PAGE[] PROGMEM = R""""(
 <!DOCTYPE html>
 <html>
+<meta charset="utf-8">
 <title>Clockwise Settings</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
@@ -24,8 +29,9 @@ const char SETTINGS_PAGE[] PROGMEM = R""""(
   <div class="w3-bar w3-black w3-medium">
     <div id="fw-version" class="w3-bar-item w3-black w3-hover-red"></div>
     <div id="ssid" class="w3-bar-item w3-hover-blue w3-right"></div>
-    <div class="w3-bar-item w3-button w3-hover-yellow w3-right" onclick="restartDevice();"><i class='fa fa-power-off'></i> Restart</div>
-    <div id="status" class="w3-bar-item w3-green" style="display:none"><i class='fa fa-floppy-o'></i> Saved! Restart your device</div>
+    <div class="w3-bar-item w3-button w3-hover-yellow w3-right" onclick="restartDevice();"><i class='fa fa-power-off'></i> <span id="restart-label">Restart</span></div>
+    <a id="lang-switch" class="w3-bar-item w3-button w3-hover-light-grey w3-right" href="?lang=en">English</a>
+    <div id="status" class="w3-bar-item w3-green" style="display:none"><i class='fa fa-floppy-o'></i> <span id="status-label">Saved! Restart your device</span></div>
   </div>
 
   <div class="w3-row-padding w3-padding">
@@ -50,127 +56,257 @@ const char SETTINGS_PAGE[] PROGMEM = R""""(
     </div>
   </div>
   <script>
+    // Interface texts. Added on 2026-12-07 in the fork clockwise-TR: "tr" is the
+    // default language of the fork, "en" keeps the original wording.
+    const TEXTS = {
+      en: {
+        languageName: "English",
+        pageTitle: "Clockwise Settings",
+        restart: "Restart",
+        saved: "Saved! Restart your device",
+        save: "Save",
+        yes: "Yep",
+        firmware: "Firmware",
+        brightTitle: "Display Bright",
+        brightDesc: "0 = dark (display off) / 255 = super bright | Value:",
+        use24hTitle: "Use 24h format?",
+        use24hDesc: "Changes the hour format to show 20:00 instead of 8:00PM",
+        swapBGTitle: "Swap Blue/Green pins?",
+        swapBGDesc: "Swap Blue and Green pins because the panel is RBG instead of RGB",
+        swapBRTitle: "Swap Blue/Red pins?",
+        swapBRDesc: "Swap Blue and Red pins",
+        tzTitle: "Timezone",
+        tzDesc: "Consult your TZ identifier <a href='https://en.wikipedia.org/wiki/List_of_tz_database_time_zones'>here.</a> Examples: America/Sao_Paulo, Europe/Lisbon",
+        tzPlaceholder: "Timezone",
+        ntpTitle: "NTP Server",
+        ntpDesc: "Configure your prefered NTP Server. You can use one of the <a href='https://www.ntppool.org'>NTP Pool Project</a> pools or a local one.",
+        ntpPlaceholder: "NTP Server",
+        autoBrightTitle: "Automatic Bright",
+        autoBrightDesc: "Inform the values read by the LDR when the room is dark (min value) and bright (max value). Range 0 - 4095",
+        minPlaceholder: "Min value",
+        maxPlaceholder: "Max value",
+        ldrTitle: "LDR Pin",
+        ldrDesc: "The GPIO pin where the LDR is connected to. Use just the numeric value (default: 35)",
+        readPin: "Read Pin:",
+        canvasFileTitle: "[Canvas] Description file",
+        canvasFileDesc: "Name of the description file to be rendered without extension.",
+        canvasFilePlaceholder: "Description File",
+        canvasServerTitle: "[Canvas] Server Address",
+        canvasServerDesc: "Server address where the description files are located. Change this to test it locally.",
+        canvasServerPlaceholder: "Canvas Server",
+        posixTitle: "Posix Timezone String",
+        posixDesc: "To avoid remote lookups, provide a Posix string that corresponds to your timezone. Leave empty to obtain this automatically from the server. <a href=\"https://github.com/nayarsystems/posix_tz_db/blob/master/zones.csv\">Click here for a list.</a>",
+        posixPlaceholder: "Manual Posix String",
+        rotationTitle: "Rotation",
+        rotationDesc: "Rotation of the matrix display.",
+        driverTitle: "Matrix Shift Driver",
+        driverDesc: "Hardware-specific chips used to drive matrix modules (default: SHIFTREG).",
+        speedTitle: "I2C Speed",
+        speedDesc: "I2S clock speed selector (default: HZ_8M).",
+        ePinTitle: "E Pin",
+        ePinDesc: "E pin is Address Line E used for 64-row LED panels to select specific rows (default: 18)."
+      },
+      tr: {
+        languageName: "Türkçe",
+        pageTitle: "Clockwise Ayarları",
+        restart: "Yeniden başlat",
+        saved: "Kaydedildi! Cihazı yeniden başlatın",
+        save: "Kaydet",
+        yes: "Evet",
+        firmware: "Yazılım",
+        brightTitle: "Ekran parlaklığı",
+        brightDesc: "0 = karanlık (ekran kapalı) / 255 = en parlak | Değer:",
+        use24hTitle: "24 saat biçimi kullanılsın mı?",
+        use24hDesc: "Saati 8:00PM yerine 20:00 biçiminde gösterir",
+        swapBGTitle: "Mavi/yeşil pinler yer değiştirsin mi?",
+        swapBGDesc: "Panel RGB yerine RBG ise mavi ve yeşil pinleri yer değiştirir",
+        swapBRTitle: "Mavi/kırmızı pinler yer değiştirsin mi?",
+        swapBRDesc: "Mavi ve kırmızı pinleri yer değiştirir",
+        tzTitle: "Saat dilimi",
+        tzDesc: "TZ tanımlayıcınıza <a href='https://en.wikipedia.org/wiki/List_of_tz_database_time_zones'>bu listeden</a> bakın. Örnek: Europe/Istanbul, Europe/Berlin",
+        tzPlaceholder: "Saat dilimi",
+        ntpTitle: "NTP sunucusu",
+        ntpDesc: "Kullanmak istediğiniz NTP sunucusunu yazın. <a href='https://www.ntppool.org'>NTP Pool Project</a> havuzlarından birini (örneğin tr.pool.ntp.org) ya da yerel bir sunucuyu kullanabilirsiniz.",
+        ntpPlaceholder: "NTP sunucusu",
+        autoBrightTitle: "Otomatik parlaklık",
+        autoBrightDesc: "Oda karanlıkken (en düşük değer) ve aydınlıkken (en yüksek değer) LDR'den okunan değerleri yazın. Aralık: 0 - 4095",
+        minPlaceholder: "En düşük değer",
+        maxPlaceholder: "En yüksek değer",
+        ldrTitle: "LDR pini",
+        ldrDesc: "LDR'nin bağlı olduğu GPIO pini. Yalnızca sayıyı yazın (varsayılan: 35)",
+        readPin: "Pini oku:",
+        canvasFileTitle: "[Canvas] Tanım dosyası",
+        canvasFileDesc: "Gösterilecek tanım dosyasının uzantısız adı.",
+        canvasFilePlaceholder: "Tanım dosyası",
+        canvasServerTitle: "[Canvas] Sunucu adresi",
+        canvasServerDesc: "Tanım dosyalarının bulunduğu sunucunun adresi. Yerelde denemek için değiştirin.",
+        canvasServerPlaceholder: "Canvas sunucusu",
+        posixTitle: "POSIX saat dilimi dizgisi",
+        posixDesc: "Uzak sunucuya sorulmaması için saat diliminize karşılık gelen POSIX dizgisini yazın. Boş bırakırsanız sunucudan kendiliğinden alınır. Türkiye için TRT-3 yazın; listedeki &lt;+03&gt;-3 biçimi bu sayfadan bozulmadan kaydedilemez. <a href=\"https://github.com/nayarsystems/posix_tz_db/blob/master/zones.csv\">Liste için tıklayın.</a>",
+        posixPlaceholder: "Elle POSIX dizgisi",
+        rotationTitle: "Döndürme",
+        rotationDesc: "Matris ekranın dönüş açısı.",
+        driverTitle: "Matris sürücü entegresi",
+        driverDesc: "Matris modüllerini süren, donanıma özgü entegre (varsayılan: SHIFTREG).",
+        speedTitle: "I2S hızı",
+        speedDesc: "I2S saat hızı seçimi (varsayılan: HZ_8M).",
+        ePinTitle: "E pini",
+        ePinDesc: "E pini, 64 satırlı LED panellerde satır seçmek için kullanılan E adres hattıdır (varsayılan: 18)."
+      }
+    };
+
+    // Language: "?lang=tr|en" in the address (remembered in the browser), otherwise Turkish.
+    function pickLanguage() {
+      var match = /[?&]lang=(tr|en)(&|$)/.exec(window.location.search);
+      var lang = match ? match[1] : null;
+      try {
+        if (lang) {
+          localStorage.setItem('cwLang', lang);
+        } else {
+          lang = localStorage.getItem('cwLang');
+        }
+      } catch (e) {
+        // Storage is not available: the choice lasts only for this page view.
+      }
+      return TEXTS.hasOwnProperty(lang) ? lang : 'tr';
+    }
+
+    const LANG = pickLanguage();
+    const T = TEXTS[LANG];
+
+    function applyStaticTexts() {
+      var other = (LANG === 'tr') ? 'en' : 'tr';
+      var link = document.getElementById('lang-switch');
+      document.documentElement.lang = LANG;
+      document.title = T.pageTitle;
+      document.getElementById('restart-label').textContent = T.restart;
+      document.getElementById('status-label').textContent = T.saved;
+      document.getElementById('cardButton').textContent = T.save;
+      link.textContent = TEXTS[other].languageName;
+      link.href = '?lang=' + other;
+    }
+
     function createCards(settings) {
       console.log(settings);
       const cards = [
         {
-          title: "Display Bright",
-          description: "0 = dark (display off) / 255 = super bright | Value: <strong><output id='rangevalue'>" + settings.displaybright + "</output></strong>",
+          title: T.brightTitle,
+          description: T.brightDesc + " <strong><output id='rangevalue'>" + settings.displaybright + "</output></strong>",
           formInput: "<input class='w3-input w3-border' type='range' min='0' max='255' value='" + settings.displaybright + "' class='slider' id='bright' oninput='rangevalue.value=value'>",
           icon: "fa-adjust",
           save: "updatePreference('displayBright', bright.value)",
           property: "displayBright"
         },
         {
-          title: "Use 24h format?",
-          description: "Changes the hour format to show 20:00 instead of 8:00PM",
-          formInput: "<input class='w3-check' type='checkbox' id='use24h' " + (settings.use24hformat == '1' ? "checked" : "") + "><label for='use24h'> Yep</label>",
+          title: T.use24hTitle,
+          description: T.use24hDesc,
+          formInput: "<input class='w3-check' type='checkbox' id='use24h' " + (settings.use24hformat == '1' ? "checked" : "") + "><label for='use24h'> " + T.yes + "</label>",
           icon: "fa-clock-o",
           save: "updatePreference('use24hFormat', Number(use24h.checked))",
           property: "use24hFormat"
         },
         {
-          title: "Swap Blue/Green pins?",
-          description: "Swap Blue and Green pins because the panel is RBG instead of RGB",
-          formInput: "<input class='w3-check' type='checkbox' id='swapBG' " + (settings.swapbluegreen == '1' ? "checked" : "") + "><label for='swapBG'> Yep</label>",
+          title: T.swapBGTitle,
+          description: T.swapBGDesc,
+          formInput: "<input class='w3-check' type='checkbox' id='swapBG' " + (settings.swapbluegreen == '1' ? "checked" : "") + "><label for='swapBG'> " + T.yes + "</label>",
           icon: "fa-random",
           save: "updatePreference('swapBlueGreen', Number(swapBG.checked))",
           property: "swapBlueGreen"
         },
         {
-          title: "Swap Blue/Red pins?",
-          description: "Swap Blue and Red pins",
-          formInput: "<input class='w3-check' type='checkbox' id='swapBR' " + (settings.swapbluered == '1' ? "checked" : "") + "><label for='swapBR'> Yep</label>",
+          title: T.swapBRTitle,
+          description: T.swapBRDesc,
+          formInput: "<input class='w3-check' type='checkbox' id='swapBR' " + (settings.swapbluered == '1' ? "checked" : "") + "><label for='swapBR'> " + T.yes + "</label>",
           icon: "fa-random",
           save: "updatePreference('swapBlueRed', Number(swapBR.checked))",
           property: "swapBlueRed"
         },        
         {
-          title: "Timezone",
-          description: "Consult your TZ identifier <a href='https://en.wikipedia.org/wiki/List_of_tz_database_time_zones'>here.</a> Examples: America/Sao_Paulo, Europe/Lisbon",
-          formInput: "<input id='tz' class='w3-input w3-light-grey' name='tz' type='text' placeholder='Timezone' value='" + settings.timezone + "'>",
+          title: T.tzTitle,
+          description: T.tzDesc,
+          formInput: "<input id='tz' class='w3-input w3-light-grey' name='tz' type='text' placeholder='" + T.tzPlaceholder + "' value='" + settings.timezone + "'>",
           icon: "fa-globe",
           save: "updatePreference('timeZone', tz.value)",
           property: "timeZone"
         },
         {
-          title: "NTP Server",
-          description: "Configure your prefered NTP Server. You can use one of the <a href='https://www.ntppool.org'>NTP Pool Project</a> pools or a local one.",
-          formInput: "<input id='ntp' class='w3-input w3-light-grey' name='ntp' type='text' placeholder='NTP Server' value='" + settings.ntpserver + "'>",
+          title: T.ntpTitle,
+          description: T.ntpDesc,
+          formInput: "<input id='ntp' class='w3-input w3-light-grey' name='ntp' type='text' placeholder='" + T.ntpPlaceholder + "' value='" + settings.ntpserver + "'>",
           icon: "fa-server",
           save: "updatePreference('ntpServer', ntp.value)",
           property: "ntpServer"
         },
         {
-          title: "Automatic Bright",
-          description: "Inform the values read by the LDR when the room is dark (min value) and bright (max value). Range 0 - 4095",
-          formInput: "<input id='autoBrightMin' class='w3-input w3-light-grey w3-cell w3-margin-right' name='autoBrightMin' style='width:45%;' type='number' min='0' max='4095' placeholder='Min value' value='" + settings.autobrightmin + "'>" + 
-                     "<input id='autoBrightMax' class='w3-input w3-light-grey w3-cell' name='autoBrightMax' style='width:45%;' type='number' min='0' max='4095' placeholder='Max value' value='" + settings.autobrightmax + "'>",
+          title: T.autoBrightTitle,
+          description: T.autoBrightDesc,
+          formInput: "<input id='autoBrightMin' class='w3-input w3-light-grey w3-cell w3-margin-right' name='autoBrightMin' style='width:45%;' type='number' min='0' max='4095' placeholder='" + T.minPlaceholder + "' value='" + settings.autobrightmin + "'>" + 
+                     "<input id='autoBrightMax' class='w3-input w3-light-grey w3-cell' name='autoBrightMax' style='width:45%;' type='number' min='0' max='4095' placeholder='" + T.maxPlaceholder + "' value='" + settings.autobrightmax + "'>",
           icon: "fa-sun-o",
           save: "updatePreference('autoBright', autoBrightMin.value.padStart(4, '0') + ',' + autoBrightMax.value.padStart(4, '0'))",
           property: "autoBright"
         },
         {
-          title: "LDR Pin",
-          description: "The GPIO pin where the LDR is connected to. Use just the numeric value (default: 35) | <a href='#' onclick='readPin(ldrPin.value);'>Read Pin: </a><strong id='ldrPinRead'>0</strong>",
+          title: T.ldrTitle,
+          description: T.ldrDesc + " | <a href='#' onclick='readPin(ldrPin.value);'>" + T.readPin + " </a><strong id='ldrPinRead'>0</strong>",
           formInput: "<input id='ldrPin' class='w3-input w3-light-grey' name='ldrPin' type='number' min='0' max='39' value='" + settings.ldrpin + "'>",
           icon: "fa-microchip",
           save: "updatePreference('ldrPin', ldrPin.value)",
           property: "ldrPin"
         },
         {
-          title: "[Canvas] Description file",
-          description: "Name of the description file to be rendered without extension.",
-          formInput: "<input id='descFile' class='w3-input w3-light-grey' name='descFile' type='text' placeholder='Description File' value='" + settings.canvasfile + "'>",
+          title: T.canvasFileTitle,
+          description: T.canvasFileDesc,
+          formInput: "<input id='descFile' class='w3-input w3-light-grey' name='descFile' type='text' placeholder='" + T.canvasFilePlaceholder + "' value='" + settings.canvasfile + "'>",
           icon: "fa-file-image-o",
           save: "updatePreference('canvasFile', descFile.value)",
           property: "canvasFile",
           exclusive: "cw-cf-0x07"
         },
         {
-          title: "[Canvas] Server Address",
-          description: "Server address where the description files are located. Change this to test it locally.",
-          formInput: "<input id='serverAddress' class='w3-input w3-light-grey' name='serverAddress' type='text' placeholder='Canvas Server' value='" + settings.canvasserver + "'>",
+          title: T.canvasServerTitle,
+          description: T.canvasServerDesc,
+          formInput: "<input id='serverAddress' class='w3-input w3-light-grey' name='serverAddress' type='text' placeholder='" + T.canvasServerPlaceholder + "' value='" + settings.canvasserver + "'>",
           icon: "fa-server",
           save: "updatePreference('canvasServer', serverAddress.value)",
           property: "canvasServer",
           exclusive: "cw-cf-0x07"
         },
         {
-          title: "Posix Timezone String",
-          description: "To avoid remote lookups, provide a Posix string that corresponds to your timezone. Leave empty to obtain this automatically from the server. <a href=\"https://github.com/nayarsystems/posix_tz_db/blob/master/zones.csv\">Click here for a list.</a>",
-          formInput: "<input id='posixString' class='w3-input w3-light-grey' name='posixString' type='text' placeholder='Manual Posix String' value='" + settings.manualposix + "'>",
+          title: T.posixTitle,
+          description: T.posixDesc,
+          formInput: "<input id='posixString' class='w3-input w3-light-grey' name='posixString' type='text' placeholder='" + T.posixPlaceholder + "' value='" + settings.manualposix + "'>",
           icon: "fa-globe",
           save: "updatePreference('manualPosix', posixString.value)",
           property: "manualPosix"
         },
         {
-          title: "Rotation",
-          description: "Rotation of the matrix display.",
+          title: T.rotationTitle,
+          description: T.rotationDesc,
           formInput: "<select name='rotation' id='rotation'><option value='0'" + (settings.displayrotation == 0 ? " selected='selected'" : "") + ">0</option><option value='1'" + (settings.displayrotation == 1 ? " selected='selected'" : "") + ">90</option><option value='2'" + (settings.displayrotation == 2 ? " selected='selected'" : "") + ">180</option><option value='3'" + (settings.displayrotation == 3 ? " selected='selected'" : "") + ">270</option></select>",
           icon: "fa-rotate-right",
           save: "updatePreference('displayRotation', rotation.value)",
           property: "displayRotation"
         },
         {
-          title: "Matrix Shift Driver",
-          description: "Hardware-specific chips used to drive matrix modules (default: SHIFTREG).",
+          title: T.driverTitle,
+          description: T.driverDesc,
           formInput: "<select name='driver' id='driver'><option value='0'" + (settings.driver == 0 ? " selected='selected'" : "") + ">SHIFTREG</option><option value='1'" + (settings.driver == 1 ? " selected='selected'" : "") + ">FM6124</option><option value='2'" + (settings.driver == 2 ? " selected='selected'" : "") + ">FM6126A</option><option value='3'" + (settings.driver == 3 ? " selected='selected'" : "") + ">ICN2038S</option><option value='4'" + (settings.driver == 4 ? " selected='selected'" : "") + ">MBI5124</option><option value='5'" + (settings.driver == 5 ? " selected='selected'" : "") + ">DP3246</option></select>",
           icon: "fa-microchip",
           save: "updatePreference('driver', driver.value)",
           property: "driver"
         },
         {
-          title: "I2C Speed",
-          description: "I2S clock speed selector (default: HZ_8M).",
+          title: T.speedTitle,
+          description: T.speedDesc,
           formInput: "<select name='speed' id='speed'><option value='8000000'" + (settings.i2cspeed == 8000000 ? " selected='selected'" : "") + ">HZ_8M</option><option value='16000000'" + (settings.i2cspeed == 16000000 ? " selected='selected'" : "") + ">HZ_16M</option><option value='20000000'" + (settings.i2cspeed == 20000000 ? " selected='selected'" : "") + ">HZ_20M</option></select>",
           save: "updatePreference('i2cSpeed', speed.value)",
           icon: "fa-microchip",
           property: "i2cSpeed"
         },          
         {
-          title: "E Pin",
-          description: "E pin is Address Line E used for 64-row LED panels to select specific rows (default: 18).",
+          title: T.ePinTitle,
+          description: T.ePinDesc,
           formInput: "<input id='E_pin' class='w3-input w3-light-grey' name='E_pin' type='number' min='0' max='32' value='" + settings.e_pin + "'>",
           icon: "fa-microchip",
           save: "updatePreference('E_pin', E_pin.value)",
@@ -200,7 +336,7 @@ const char SETTINGS_PAGE[] PROGMEM = R""""(
       })
 
       document.getElementById("ssid").innerHTML = "<i class='fa fa-wifi'></i> " + settings.wifissid
-      document.getElementById("fw-version").innerHTML = "<i class='fa fa-code-fork'></i> Firmware v" + settings.cw_fw_version
+      document.getElementById("fw-version").innerHTML = "<i class='fa fa-code-fork'></i> " + T.firmware + " v" + settings.cw_fw_version
     }
 
     function updatePreference(key, value) {
@@ -264,6 +400,7 @@ const char SETTINGS_PAGE[] PROGMEM = R""""(
     //createCards({ "displayBright": 30, "swapBlueGreen": 1, "swapBlueRed": 0, "use24hFormat": 0, "timeZone": "Europe/Lisbon", "ntpServer": "pool.ntp.org", "wifiSsid": "test", "autoBrightMin":0, "autoBrightMax":800, "ldrPin":35, "driver":1, "i2cspeed":16000000, "e_pin":18, "cw_fw_version":"1.2.2", "clockface_name":"cw-cf-0x07", "canvasServer":"raw.githubusercontent.com", "canvasFile":"star-wars.json" });
 
     //Embedded
+    applyStaticTexts();
     begin();
 
   </script>

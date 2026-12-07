@@ -106,7 +106,7 @@ struct WiFiController
 
   void startApPortal()
   {
-    StatusController::getInstance()->wifiConnectionFailed("Setup WiFi via AP");
+    StatusController::getInstance()->wifiConnectionFailed("WIFI KURULUMU: AP");
 
     WiFiManager &wm = wifiManager();
     wm.setConfigPortalBlocking(false);
@@ -186,7 +186,7 @@ struct WiFiController
       return true;
 
     case cw::WiFiSetupAction::Restart:
-      StatusController::getInstance()->wifiConnectionFailed("WiFi Failed");
+      StatusController::getInstance()->wifiConnectionFailed("WIFI HATASI");
       StatusController::getInstance()->forceRestart();
       break;
 

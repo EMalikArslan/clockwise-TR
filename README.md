@@ -1,3 +1,5 @@
+> **Türkçe:** [README.tr.md](README.tr.md). This is a fork of [jnthas/clockwise](https://github.com/jnthas/clockwise) that makes the settings page bilingual (Turkish by default, English one click away), translates the four status texts shown on the matrix, sets the default timezone to Europe/Istanbul and adds a Turkish guide. The changes are dated 2026-12-07 and listed in README.tr.md; the clock, display and network code is unchanged.
+
 ![News GIF](https://github.com/jnthas/clockwise/raw/gh-pages/static/images/news.gif) **[Latest version 1.4.4 released!](https://github.com/jnthas/clockwise/releases/tag/v1.4.4)** | [See full change log](https://github.com/jnthas/clockwise/blob/main/CHANGELOG.md#144---2026-10-05)
 
 ![Clockwise Logo](https://github.com/jnthas/clockwise/blob/gh-pages/static/images/clockwise_logo.png "Clockwise Logo")
