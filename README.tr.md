@@ -25,6 +25,8 @@ Montajı kolaylaştırmak isteyenler için özgün projenin yazarı, Elecrow ile
 | LED ekrandaki durum yazıları | Türkçe: `WIFI ARANIYOR`, `WIFI KURULUMU: AP`, `WIFI HATASI`, `NTP SUNUCUSU` |
 | Varsayılan saat dilimi | `Europe/Istanbul` (özgün projede `America/Sao_Paulo`) |
 | Belge | Bu dosya (`README.tr.md`) |
+| PlatformIO platform sürümü | `espressif32@7.1.3` olarak sabitlendi. Sabit olmadığında yeni kurulum 9.0.0 sürümünü alıyor ve LED matris kitaplığı derlenmiyor (`driver/i2s.h` bulunamıyor). 7.1.3, özgün projenin 1.4.4 yayınını derlediği sürümdür. |
+| Derleme denetimi | Yazılımı aşağıdaki B yolundaki adımlarla derleyen bir GitHub Actions iş akışı eklendi (`platformio-build.yml`); özgün ESP-IDF iş akışı elle de başlatılabiliyor. |
 | Saat yüzleri, Wi-Fi kurulum sayfası, seri port iletileri | Değişmedi, İngilizce |
 | Saat, ekran sürme ve ağ kodu | Değişmedi |
 
@@ -38,7 +40,9 @@ Bilgisayarda yapılan denetimler:
 - Durum yazıları projenin kendi yazı tipi verisiyle ölçüldü: en uzunu 64 pikselin 61'ini kaplıyor, hiçbiri satır atlamıyor.
 - Değişen başlık dosyaları bilgisayarda derlendi.
 
-**Yazılım ESP32 için derlenip gerçek kartta ve LED panelde henüz denenmedi.** Denerseniz sonucu [sorun kaydı](https://github.com/EMalikArslan/clockwise-TR/issues) olarak yazmanız çok işe yarar.
+Derleme: yazılım GitHub Actions üzerinde ESP32 için iki yolla derlendi: PlatformIO ile (aşağıdaki B yolundaki adımlar, saat yüzü `cw-cf-0x01`) ve ESP-IDF 4.4.4 ile. Güncel sonuç deponun [Actions sekmesindedir](https://github.com/EMalikArslan/clockwise-TR/actions).
+
+**Gerçek kartta ve LED panelde henüz denenmedi.** Denerseniz sonucu [sorun kaydı](https://github.com/EMalikArslan/clockwise-TR/issues) olarak yazmanız çok işe yarar.
 
 ## Özellikler
 
