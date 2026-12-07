@@ -1,0 +1,32 @@
+# Added in the fork clockwise-TR (2026-12-07). Compiles the firmware with
+# PlatformIO the same way README.tr.md describes it. It only builds; nothing
+# is uploaded or published.
+name: PlatformIO build
+
+on:
+  push:
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+      - name: Fetch the clockfaces
+        run: git submodule update --init firmware/clockfaces
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PlatformIO Core
+        run: pip install --upgrade platformio
+      - name: Select the clockface
+        run: ln -s ../clockfaces/cw-cf-0x01 firmware/lib/cw-cf-0x01
+      - name: Build
+        run: pio run -d firmware -e esp32dev
